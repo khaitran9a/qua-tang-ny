@@ -401,6 +401,89 @@
       width: 100%;
       padding: 12px 16px;
     }
+
+    /* --- MODAL SELFIE ĐỂ CÀO LẠI --- */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(27, 27, 31, 0.58);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 60;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+      animation: popIn 0.2s ease forwards;
+    }
+
+    .modal-box {
+      width: 100%;
+      max-width: 360px;
+      background: var(--card);
+      border: var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 20px 18px;
+      text-align: center;
+    }
+
+    .modal-box h3 {
+      margin: 0 0 6px;
+      font-size: 18px;
+      font-weight: 900;
+    }
+
+    .modal-box p {
+      margin: 0 0 14px;
+      font-size: 13.5px;
+      color: var(--muted);
+      line-height: 1.4;
+    }
+
+    .selfie-preview {
+      width: 180px;
+      height: 180px;
+      object-fit: cover;
+      border-radius: 16px;
+      border: var(--border);
+      box-shadow: var(--shadow-sm);
+      margin: 0 auto 12px;
+      display: none;
+      background: #f4f1ea;
+    }
+
+    .selfie-preview.show {
+      display: block;
+    }
+
+    .modal-actions {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .modal-actions .btn {
+      width: 100%;
+      padding: 11px 14px;
+      font-size: 14.5px;
+    }
+
+    .btn-ghost {
+      background: transparent;
+      border: none;
+      box-shadow: none;
+      color: var(--muted);
+      font-size: 13px;
+      padding: 6px;
+    }
+
+    .btn-ghost:active {
+      transform: none;
+      box-shadow: none;
+    }
   </style>
 </head>
 <body>
@@ -460,11 +543,27 @@
         <p class="tip">📸 Chụp màn hình gửi qua đây để đòi nha.</p>
 
         <div class="action-row">
-          <button type="button" class="btn btn-sub" id="btn-retry">Xin cào lại (tốn 1 tấm ảnh selfie)</button>
+          <button type="button" class="btn btn-sub" id="btn-retry">📸 Chụp selfie để cào lại</button>
         </div>
       </div>
     </section>
   </main>
+
+  <!-- MODAL CHỤP SELFIE MỚI CHO CÀO LẠI -->
+  <div class="modal-backdrop" id="selfie-modal" aria-hidden="true">
+    <div class="modal-box">
+      <h3 id="modal-title">Muốn cào lại hả? 😏</h3>
+      <p id="modal-desc">Chụp 1 tấm selfie gửi anh mới mở khóa lượt mới nha.</p>
+      <img class="selfie-preview" id="selfie-preview" alt="Selfie" />
+      <input type="file" id="selfie-input" accept="image/*" capture="user" hidden />
+      <div class="modal-actions">
+        <button type="button" class="btn btn-main" id="btn-take-selfie">📷 Mở camera chụp selfie</button>
+        <a class="btn btn-sub" id="btn-save-selfie" download="selfie-doi-qua.jpg" style="display: none; text-decoration: none;">💾 Lưu ảnh để gửi anh</a>
+        <button type="button" class="btn btn-main" id="btn-confirm-retry" style="display: none;">✅ Xong rồi, cào lượt mới!</button>
+        <button type="button" class="btn btn-ghost" id="btn-close-modal">Thôi giữ món cũ</button>
+      </div>
+    </div>
+  </div>
 
   <script>
     // =========================================================
@@ -632,9 +731,28 @@
     const statusLine = document.getElementById("status-line");
     const nextWrap = document.getElementById("next-wrap");
 
+    const STORAGE_KEY = "qua_tang_ny_state_v1";
+
+    function loadSavedState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        return raw ? JSON.parse(raw) : null;
+      } catch (_) {
+        return null;
+      }
+    }
+
+    function saveState(state) {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (_) {}
+    }
+
     let dodgeCount = 0;
     let lockedIndex = null;
     let wonPrize = null;
+    let wonTimeStr = "";
+    let attemptCount = 1;
     let cardControllers = [];
 
     document.getElementById("q-title").textContent = CONFIG.questionTitle;
@@ -922,6 +1040,18 @@
         if (ratio >= target) {
           revealed = true;
           wonPrize = prize;
+          wonTimeStr = new Date().toLocaleString("vi-VN", {
+            day: "2-digit",
+            month: "2-digit",
+            hour: "2-digit",
+            minute: "2-digit"
+          });
+          saveState({
+            wonPrize,
+            timeStr: wonTimeStr,
+            attempts: attemptCount
+          });
+
           canvas.classList.add("done");
           cardEl.classList.add("picked");
 
@@ -984,32 +1114,108 @@
       };
     }
 
-    // --- MÀN 3: CHỐT KÈO ---
-    document.getElementById("btn-claim").addEventListener("click", () => {
-      if (!wonPrize) return;
-      const now = new Date();
-      document.getElementById("ticket-time").textContent = now.toLocaleString("vi-VN", {
-        day: "2-digit",
-        month: "2-digit",
-        hour: "2-digit",
-        minute: "2-digit"
-      });
+    // --- MÀN 3: CHỐT KÈO & KHÔI PHỤC TRẠNG THÁI ---
+    function renderReceipt(prize, timeStr, attempts, withConfetti = false) {
+      const turnLabel = attempts > 1 ? ` • Lượt #${attempts}` : "";
+      document.getElementById("ticket-time").textContent = `${timeStr}${turnLabel}`;
       const winLink = document.getElementById("win-link");
       const winImg = document.getElementById("win-img");
-      winLink.href = wonPrize.url;
-      winImg.src = wonPrize.img;
-      winImg.alt = wonPrize.title;
-      document.getElementById("win-title").textContent = wonPrize.title;
-      document.getElementById("win-desc").textContent = wonPrize.desc;
+      winLink.href = prize.url;
+      winImg.src = prize.img;
+      winImg.alt = prize.title;
+      document.getElementById("win-title").textContent = prize.title;
+      document.getElementById("win-desc").textContent = prize.desc;
       document.getElementById("ticket-note").textContent = CONFIG.ticketNote;
 
       showScreen(3);
-      popConfetti(60);
+      if (withConfetti) popConfetti(60);
+    }
+
+    document.getElementById("btn-claim").addEventListener("click", () => {
+      if (!wonPrize) return;
+      renderReceipt(wonPrize, wonTimeStr, attemptCount, true);
     });
 
+    // --- MODAL SELFIE ĐỂ MỞ KHÓA CÀO LẠI ---
+    const selfieModal = document.getElementById("selfie-modal");
+    const selfieInput = document.getElementById("selfie-input");
+    const selfiePreview = document.getElementById("selfie-preview");
+    const modalTitle = document.getElementById("modal-title");
+    const modalDesc = document.getElementById("modal-desc");
+    const btnTakeSelfie = document.getElementById("btn-take-selfie");
+    const btnSaveSelfie = document.getElementById("btn-save-selfie");
+    const btnConfirmRetry = document.getElementById("btn-confirm-retry");
+    const btnCloseModal = document.getElementById("btn-close-modal");
+    let currentSelfieUrl = null;
+
+    function resetSelfieModal() {
+      if (currentSelfieUrl) {
+        URL.revokeObjectURL(currentSelfieUrl);
+        currentSelfieUrl = null;
+      }
+      selfieInput.value = "";
+      selfiePreview.src = "";
+      selfiePreview.classList.remove("show");
+      modalTitle.textContent = "Muốn cào lại hả? 😏";
+      modalDesc.textContent = "Chụp 1 tấm selfie gửi anh mới mở khóa lượt mới nha.";
+      btnTakeSelfie.textContent = "📷 Mở camera chụp selfie";
+      btnSaveSelfie.style.display = "none";
+      btnConfirmRetry.style.display = "none";
+    }
+
     document.getElementById("btn-retry").addEventListener("click", () => {
+      resetSelfieModal();
+      selfieModal.classList.add("open");
+    });
+
+    btnCloseModal.addEventListener("click", () => {
+      selfieModal.classList.remove("open");
+      resetSelfieModal();
+    });
+
+    btnTakeSelfie.addEventListener("click", () => {
+      selfieInput.value = "";
+      selfieInput.click();
+    });
+
+    selfieInput.addEventListener("change", (e) => {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+
+      if (currentSelfieUrl) URL.revokeObjectURL(currentSelfieUrl);
+      currentSelfieUrl = URL.createObjectURL(file);
+
+      selfiePreview.src = currentSelfieUrl;
+      selfiePreview.classList.add("show");
+      btnSaveSelfie.href = currentSelfieUrl;
+      btnSaveSelfie.style.display = "inline-flex";
+      btnConfirmRetry.style.display = "inline-flex";
+      btnTakeSelfie.textContent = "🔄 Chụp lại tấm khác";
+      modalTitle.textContent = "Duyệt nha! 😍";
+      modalDesc.textContent = "Nhớ lưu/gửi tấm này qua cho anh rồi bấm cào lượt mới bên dưới.";
+    });
+
+    btnConfirmRetry.addEventListener("click", () => {
+      attemptCount++;
+      wonPrize = null;
+      saveState({ wonPrize: null, timeStr: "", attempts: attemptCount });
+      selfieModal.classList.remove("open");
+      resetSelfieModal();
       startScratchRound();
     });
+
+    // Kiểm tra localStorage khi vừa mở trang (F5 vẫn giữ món đã cào)
+    (function restoreIfSaved() {
+      const saved = loadSavedState();
+      if (saved && saved.attempts) {
+        attemptCount = saved.attempts;
+      }
+      if (saved && saved.wonPrize && saved.wonPrize.title) {
+        wonPrize = saved.wonPrize;
+        wonTimeStr = saved.timeStr || "";
+        renderReceipt(wonPrize, wonTimeStr, attemptCount, false);
+      }
+    })();
   </script>
 </body>
 </html>
