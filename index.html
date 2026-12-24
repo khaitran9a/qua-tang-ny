@@ -1,0 +1,1015 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>Mở lên coi 👀</title>
+  <style>
+    :root {
+      --bg: #faf7f2;
+      --ink: #1b1b1f;
+      --muted: #66636f;
+      --card: #ffffff;
+      --accent: #ff4d6d;
+      --accent-2: #ffd166;
+      --mint: #b8f2e6;
+      --border: 2.5px solid #1b1b1f;
+      --shadow: 4px 4px 0 #1b1b1f;
+      --shadow-sm: 3px 3px 0 #1b1b1f;
+      --radius: 18px;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      min-height: 100dvh;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      color: var(--ink);
+      background-color: var(--bg);
+      background-image: radial-gradient(#d8d2c7 1px, transparent 1px);
+      background-size: 20px 20px;
+      overflow-x: hidden;
+    }
+
+    #confetti-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 50;
+    }
+
+    .app {
+      width: 100%;
+      min-height: 100dvh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: max(16px, env(safe-area-inset-top)) 14px max(24px, env(safe-area-inset-bottom));
+    }
+
+    .screen {
+      display: none;
+      width: 100%;
+      max-width: 440px;
+      animation: popIn 0.3s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    .screen.active {
+      display: block;
+    }
+
+    @keyframes popIn {
+      from {
+        opacity: 0;
+        transform: translateY(12px) scale(0.98);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
+    }
+
+    .panel {
+      background: var(--card);
+      border: var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 24px 18px;
+      text-align: center;
+    }
+
+    .tag {
+      display: inline-block;
+      background: var(--accent-2);
+      border: 2px solid var(--ink);
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 800;
+      padding: 4px 12px;
+      margin-bottom: 12px;
+      letter-spacing: 0.2px;
+    }
+
+    h1 {
+      margin: 0 0 8px;
+      font-size: clamp(22px, 6vw, 26px);
+      line-height: 1.25;
+      font-weight: 900;
+      letter-spacing: -0.4px;
+    }
+
+    .sub {
+      margin: 0 0 20px;
+      font-size: 14.5px;
+      line-height: 1.45;
+      color: var(--muted);
+    }
+
+    /* --- MÀN 1 --- */
+    .face {
+      font-size: 52px;
+      line-height: 1;
+      margin-bottom: 12px;
+      display: inline-block;
+    }
+
+    .btn-arena {
+      position: relative;
+      min-height: 148px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      padding: 8px;
+    }
+
+    .btn {
+      appearance: none;
+      border: var(--border);
+      border-radius: 14px;
+      font-family: inherit;
+      font-weight: 800;
+      font-size: 15.5px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      touch-action: manipulation;
+      box-shadow: var(--shadow-sm);
+      transition: transform 0.12s ease, box-shadow 0.12s ease, left 0.18s ease-out, top 0.18s ease-out;
+    }
+
+    .btn:active {
+      transform: translate(2px, 2px);
+      box-shadow: 1px 1px 0 var(--ink);
+    }
+
+    .btn-main {
+      background: var(--accent);
+      color: #fff;
+      padding: 13px 34px;
+      z-index: 2;
+    }
+
+    .btn-sub {
+      background: #fff;
+      color: var(--ink);
+      padding: 10px 24px;
+      font-size: 14.5px;
+      z-index: 3;
+    }
+
+    .btn-sub.dodging {
+      position: absolute;
+    }
+
+    .tease {
+      min-height: 22px;
+      margin-top: 10px;
+      font-size: 13.5px;
+      font-weight: 700;
+      color: var(--accent);
+    }
+
+    /* --- MÀN 2: CÀO 1 TRONG 4 --- */
+    .grid-4 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .scratch-card {
+      position: relative;
+      height: 184px;
+      border-radius: 14px;
+      border: var(--border);
+      background: #fffdf8;
+      overflow: hidden;
+      box-shadow: var(--shadow-sm);
+      transition: opacity 0.35s ease, transform 0.25s ease, background 0.3s ease;
+    }
+
+    .scratch-card.locked {
+      opacity: 0.45;
+      pointer-events: none;
+      filter: grayscale(0.4);
+    }
+
+    .scratch-card.picked {
+      background: #fff3f6;
+      box-shadow: 0 0 0 3px var(--accent), var(--shadow-sm);
+      transform: scale(1.02);
+    }
+
+    .scratch-card.missed {
+      opacity: 0.6;
+      background: #f4f1ea;
+    }
+
+    .prize-box {
+      position: absolute;
+      inset: 0;
+      padding: 10px 8px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      text-align: center;
+    }
+
+    .prize-link {
+      display: inline-block;
+      text-decoration: none;
+      color: inherit;
+      line-height: 0;
+    }
+
+    .prize-img {
+      width: 96px;
+      height: 96px;
+      border-radius: 12px;
+      object-fit: cover;
+      border: 2px solid var(--ink);
+      background: #fff;
+      flex-shrink: 0;
+      transition: transform 0.15s ease;
+    }
+
+    .prize-link:active .prize-img {
+      transform: scale(0.96);
+    }
+
+    .prize-title {
+      font-size: 13px;
+      font-weight: 900;
+      line-height: 1.25;
+      color: var(--ink);
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+
+    .scratch-canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+      cursor: grab;
+      transition: opacity 0.4s ease;
+    }
+
+    .scratch-canvas:active {
+      cursor: grabbing;
+    }
+
+    .scratch-canvas.done {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .status-line {
+      font-size: 13.5px;
+      font-weight: 700;
+      color: var(--muted);
+      min-height: 22px;
+      margin-bottom: 14px;
+    }
+
+    .status-line.win {
+      color: var(--ink);
+    }
+
+    .next-wrap {
+      display: none;
+    }
+
+    .next-wrap.show {
+      display: flex;
+      gap: 10px;
+      justify-content: center;
+      flex-wrap: wrap;
+      animation: popIn 0.3s ease forwards;
+    }
+
+    /* --- MÀN 3: CHỐT KÈO --- */
+    .ticket {
+      background: #fffdf8;
+      border: var(--border);
+      border-radius: 16px;
+      padding: 20px 16px;
+      margin-bottom: 16px;
+      position: relative;
+    }
+
+    .ticket-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12px;
+      font-weight: 800;
+      color: var(--muted);
+      border-bottom: 2px dashed #d6d0c4;
+      padding-bottom: 10px;
+      margin-bottom: 16px;
+    }
+
+    .ticket-badge {
+      background: var(--mint);
+      color: var(--ink);
+      border: 1.5px solid var(--ink);
+      border-radius: 6px;
+      padding: 2px 8px;
+      font-size: 11px;
+    }
+
+    .win-link {
+      display: inline-block;
+      text-decoration: none;
+      margin-bottom: 10px;
+    }
+
+    .win-img {
+      width: 170px;
+      height: 170px;
+      border-radius: 16px;
+      object-fit: cover;
+      border: var(--border);
+      box-shadow: var(--shadow-sm);
+      background: #fff;
+      margin: 0 auto 6px;
+      display: block;
+    }
+
+    .win-link-hint {
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--accent);
+    }
+
+    .win-title {
+      font-size: 21px;
+      font-weight: 900;
+      margin: 0 0 6px;
+    }
+
+    .win-desc {
+      font-size: 14px;
+      color: var(--muted);
+      margin: 0 0 14px;
+      line-height: 1.4;
+    }
+
+    .ticket-note {
+      background: var(--accent-2);
+      border: 2px solid var(--ink);
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 13px;
+      font-weight: 700;
+      line-height: 1.4;
+    }
+
+    .tip {
+      font-size: 13px;
+      color: var(--muted);
+      margin: 0 0 16px;
+    }
+
+    .action-row {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .action-row .btn {
+      width: 100%;
+      padding: 12px 16px;
+    }
+  </style>
+</head>
+<body>
+  <canvas id="confetti-canvas" aria-hidden="true"></canvas>
+
+  <main class="app">
+    <!-- MÀN 1 -->
+    <section id="screen-1" class="screen active">
+      <div class="panel">
+        <div class="face" id="face">👀</div>
+        <h1 id="q-title"></h1>
+        <p class="sub" id="q-sub"></p>
+
+        <div class="btn-arena" id="btn-arena">
+          <button type="button" class="btn btn-main" id="btn-yes"></button>
+          <button type="button" class="btn btn-sub" id="btn-no"></button>
+        </div>
+
+        <div class="tease" id="tease"></div>
+      </div>
+    </section>
+
+    <!-- MÀN 2: CÀO 1 TRONG 4 -->
+    <section id="screen-2" class="screen">
+      <div class="panel">
+        <div class="tag">CHỌN 1 TRONG 4</div>
+        <h1>Test nhân phẩm đi</h1>
+        <p class="sub">Chạm vào 1 ô để cào. Chốt ô nào là khóa 3 ô kia, cấm quay xe.</p>
+
+        <div class="grid-4" id="grid-4"></div>
+
+        <div class="status-line" id="status-line">Cào thử 1 ô coi trúng gì nè 👇</div>
+
+        <div class="next-wrap" id="next-wrap">
+          <button type="button" class="btn btn-main" id="btn-claim">Chốt kèo này</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- MÀN 3: CHỐT KÈO -->
+    <section id="screen-3" class="screen">
+      <div class="panel">
+        <div class="ticket">
+          <div class="ticket-top">
+            <span id="ticket-time"></span>
+            <span class="ticket-badge">ĐÃ CHỐT</span>
+          </div>
+          <a class="win-link" id="win-link" href="#" target="_blank" rel="noopener noreferrer">
+            <img class="win-img" id="win-img" src="" alt="" />
+            <span class="win-link-hint">Bấm vào ảnh để xem chi tiết ↗</span>
+          </a>
+          <h2 class="win-title" id="win-title"></h2>
+          <p class="win-desc" id="win-desc"></p>
+          <div class="ticket-note" id="ticket-note"></div>
+        </div>
+
+        <p class="tip">📸 Chụp màn hình gửi qua đây để đòi nha.</p>
+
+        <div class="action-row">
+          <button type="button" class="btn btn-sub" id="btn-retry">Xin cào lại (tốn 1 tấm ảnh selfie)</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    // =========================================================
+    // 👇 SỬA CHỮ Ở ĐÂY CHO HỢP VIBE 2 ĐỨA
+    // =========================================================
+    const CONFIG = {
+      questionTitle: "Có thương anh không nói lẹ",
+      questionSub: "Trả lời đàng hoàng mới cho rút thăm.",
+      yesText: "Có",
+      noTexts: [
+        "Không",
+        "Bấm lộn hả",
+        "Nữa?",
+        "Khó tính dữ",
+        "Thôi bấm Có đi"
+      ],
+      teaseLines: [
+        "Ủa sao bấm Không?",
+        "Nút này hư rồi đừng bấm nữa",
+        "Lì ghê ta",
+        "Bấm Có lẹ còn đi cào thẻ"
+      ],
+      // 20 món quà thật (~320k - 550k, không mỹ phẩm), mỗi lượt random 4 thẻ
+      prizes: [
+        {
+          title: "Vòng tay Điền Trúc",
+          desc: "The YÊN — Cổ Ngọc Hòa Điền nhẹ nhàng.",
+          img: "https://product.hstatic.net/200000541929/product/1_98cbb1b693704a7aa4b0b91583f9a675_grande.png",
+          url: "https://www.theyen.com.vn/products/dien-truc"
+        },
+        {
+          title: "Vòng tay Hồ Điệp MiA",
+          desc: "The YÊN — Vòng đá tự nhiên thanh lịch.",
+          img: "https://cdn.hstatic.net/products/200000541929/51_b59e96e9af1045d1ad0f95cdb16c81a3.jpg",
+          url: "https://www.theyen.com.vn/products/mia"
+        },
+        {
+          title: "Vòng tay Thanh Ngọc Linh Lan",
+          desc: "The YÊN — Đá ngọc xanh nhẹ nhàng.",
+          img: "https://cdn.hstatic.net/products/200000541929/28_c93789534a7d4338a94e9cfcfbf7cbef.jpg",
+          url: "https://www.theyen.com.vn/products/vong-tay-thanh-ngoc-linh-lan-lily"
+        },
+        {
+          title: "Vòng tay Ngọc Miêu Yumi",
+          desc: "The YÊN — Vòng đá mix charm mèo dễ thương.",
+          img: "https://cdn.hstatic.net/products/200000541929/1_888c4555a9864b8596c8b3748ce7b0d4.png",
+          url: "https://www.theyen.com.vn/products/yumi-vong-tay-ngoc-mieu"
+        },
+        {
+          title: "Vòng tay Anh Đào Flora",
+          desc: "The YÊN — Đá hồng pastel nhẹ tay.",
+          img: "https://cdn.hstatic.net/products/200000541929/46_9a71d179139049c6a8fc7b3729607af4.jpg",
+          url: "https://www.theyen.com.vn/products/flora"
+        },
+        {
+          title: "Vòng tay Yên Nhiên Ivy",
+          desc: "The YÊN — Tối giản, dễ phối đồ hằng ngày.",
+          img: "https://product.hstatic.net/200000541929/product/1_c13bfa891f9345d3aed565266d872bf8.png",
+          url: "https://www.theyen.com.vn/products/ivy"
+        },
+        {
+          title: "Móc treo Mèo Mochi",
+          desc: "The YÊN — Treo túi hoặc chìa khóa siêu xinh.",
+          img: "https://cdn.hstatic.net/products/200000541929/4ce1be2c3ba42a15a5ebf79fc9adab128491dae0_ba7f11a8551f478f90d7b9c95034dc6a.png",
+          url: "https://www.theyen.com.vn/products/moc-treo-meo-mochi"
+        },
+        {
+          title: "Móc treo Bình An Bravy",
+          desc: "The YÊN — Phụ kiện treo túi mang theo bên người.",
+          img: "https://cdn.hstatic.net/products/200000541929/2_80815cd6a15b48028821092725942b82.jpg",
+          url: "https://www.theyen.com.vn/products/bravy-moc-treo-binh-an"
+        },
+        {
+          title: "Nhẫn bạc Trái Tim Đá Hồng",
+          desc: "KaT Jewelry — Bạc 925 bản mảnh đính tim hồng.",
+          img: "https://bizweb.dktcdn.net/100/302/551/products/compressed-crop-edit-230-1.jpg?v=1784877997833",
+          url: "https://katjewelry.vn/r-midi-heart-pink-gem-curve-wave-line"
+        },
+        {
+          title: "Bông tai Hoa Cúc Đá Vàng",
+          desc: "KaT Jewelry — Bạc 925 hoa cúc nhỏ xinh.",
+          img: "https://bizweb.dktcdn.net/100/302/551/products/compressed-crop-editna-2607-7-017-2-1.jpg?v=1784877947333",
+          url: "https://katjewelry.vn/e-stud-daisy-flower-yellow-gem"
+        },
+        {
+          title: "Bông tai Trăng Sao",
+          desc: "KaT Jewelry — Bạc 925 kiểu mảnh tối giản.",
+          img: "https://bizweb.dktcdn.net/100/302/551/products/crop-edit-420-1-copy.jpg?v=1787123790703",
+          url: "https://katjewelry.vn/e-stud-crescent-moon-and-star"
+        },
+        {
+          title: "Bông tai Vương Miện Hồng",
+          desc: "KaT Jewelry — Bạc 925 đính đá tim hồng.",
+          img: "https://bizweb.dktcdn.net/100/302/551/products/compressed-crop-editna-2607-7-024-2-1.jpg?v=1784877901907",
+          url: "https://katjewelry.vn/e-stud-princess-crown-pink-heart-gem"
+        },
+        {
+          title: "LEGO Hoa Cúc Họa Mi",
+          desc: "LEGO Botanicals 11508 (133 chi tiết) để bàn.",
+          img: "https://cdn.shopify.com/s/files/1/0731/6514/4343/files/do-choi-lap-rap-cuc-hoa-mi-lego-botanicals-11508_7.jpg?v=1765425257",
+          url: "https://www.mykingdom.com.vn/products/do-choi-lap-rap-cuc-hoa-mi-lego-botanicals-11508"
+        },
+        {
+          title: "LEGO Hoa Cánh Bướm",
+          desc: "LEGO Botanicals 11514 (171 chi tiết) siêu xinh.",
+          img: "https://cdn.shopify.com/s/files/1/0731/6514/4343/files/do-choi-lap-rap-hoa-canh-buom-lego-botanicals-11514_6.jpg?v=1778847199",
+          url: "https://www.mykingdom.com.vn/products/do-choi-lap-rap-hoa-canh-buom-lego-botanicals-11514"
+        },
+        {
+          title: "Gấu bông Mèo Trái Cây",
+          desc: "Aphmau 6 inch — Mềm mịn ôm thích tay.",
+          img: "https://cdn.shopify.com/s/files/1/0731/6514/4343/files/thu-nhoi-bong-6inch-chu-de-trai-cay-aphmau-6029FRT_3.jpg?v=1773826913",
+          url: "https://www.mykingdom.com.vn/products/thu-nhoi-bong-6inch-chu-de-trai-cay-aphmau-6029frt"
+        },
+        {
+          title: "Gấu bông Mèo Hoàng Gia",
+          desc: "Aphmau 6 inch — Nhồi bông cute để giường.",
+          img: "https://cdn.shopify.com/s/files/1/0731/6514/4343/files/thu-nhoi-bong-6inch-chu-de-hoang-gia-aphmau-6029ryls_13.jpg?v=1773827312",
+          url: "https://www.mykingdom.com.vn/products/thu-nhoi-bong-6inch-chu-de-hoang-gia-aphmau-6029ryls"
+        },
+        {
+          title: "Gấu Shinchan OOTD",
+          desc: "52TOYS — Blind box gấu bông Shinchan cổ điển.",
+          img: "https://cdn.shopify.com/s/files/1/0878/6457/4255/files/do-choi-mo-hinh-crayon-shinchan-vintage-plush-doll-ootd-52toys-6958985078108_7.jpg?v=1797932757",
+          url: "https://hobiverse.com.vn/products/do-choi-mo-hinh-crayon-shinchan-vintage-plush-doll-ootd-52toys-6958985078108"
+        },
+        {
+          title: "Móc khóa mèo Lucifer",
+          desc: "52TOYS — Vinyl Plush Pendant treo túi siêu cưng.",
+          img: "https://cdn.shopify.com/s/files/1/0878/6457/4255/files/do-choi-mo-hinh-lucifer-little-schemes-vinyl-plush-pendant-52toys-6958985057950_9.jpg?v=1797932755",
+          url: "https://hobiverse.com.vn/products/do-choi-mo-hinh-lucifer-little-schemes-vinyl-plush-pendant-52toys-6958985057950"
+        },
+        {
+          title: "Móc khóa Pony Disney",
+          desc: "52TOYS — Blind box thú bông treo balo/túi.",
+          img: "https://cdn.shopify.com/s/files/1/0878/6457/4255/files/mo-hinh-disney-princess-pony-pals-series-plush-keychain-52toys-6958985073158_1.jpg?v=1783494585",
+          url: "https://hobiverse.com.vn/products/mo-hinh-disney-princess-pony-pals-series-plush-keychain-52toys-6958985073158"
+        },
+        {
+          title: "Mô hình Sleep Fable",
+          desc: "52TOYS — Blind box decor bàn học cực yêu.",
+          img: "https://cdn.shopify.com/s/files/1/0878/6457/4255/files/mo-hinh-sleep-fable-series-52toys-6958985076753_1.jpg?v=1791823092",
+          url: "https://hobiverse.com.vn/products/mo-hinh-sleep-fable-series-52toys-6958985076753"
+        }
+      ],
+      ticketNote: "Đã bốc trúng là anh chịu trách nhiệm. Khi nào muốn xài thì nhắn."
+    };
+
+    // =========================================================
+    // LOGIC
+    // =========================================================
+    const screens = {
+      1: document.getElementById("screen-1"),
+      2: document.getElementById("screen-2"),
+      3: document.getElementById("screen-3")
+    };
+
+    const faceEl = document.getElementById("face");
+    const btnYes = document.getElementById("btn-yes");
+    const btnNo = document.getElementById("btn-no");
+    const btnArena = document.getElementById("btn-arena");
+    const teaseEl = document.getElementById("tease");
+
+    const grid4 = document.getElementById("grid-4");
+    const statusLine = document.getElementById("status-line");
+    const nextWrap = document.getElementById("next-wrap");
+
+    let dodgeCount = 0;
+    let lockedIndex = null;
+    let wonPrize = null;
+    let cardControllers = [];
+
+    document.getElementById("q-title").textContent = CONFIG.questionTitle;
+    document.getElementById("q-sub").textContent = CONFIG.questionSub;
+    btnYes.textContent = CONFIG.yesText;
+    btnNo.textContent = CONFIG.noTexts[0];
+
+    function showScreen(n) {
+      Object.values(screens).forEach((s) => s.classList.remove("active"));
+      screens[n].classList.add("active");
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    function shuffle(arr) {
+      const a = arr.slice();
+      for (let i = a.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [a[i], a[j]] = [a[j], a[i]];
+      }
+      return a;
+    }
+
+    // --- PHÁO GIẤY ---
+    const cCanvas = document.getElementById("confetti-canvas");
+    const cCtx = cCanvas.getContext("2d");
+    let particles = [];
+    let rafId = null;
+
+    function resizeConfetti() {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      cCanvas.width = window.innerWidth * dpr;
+      cCanvas.height = window.innerHeight * dpr;
+      cCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+    window.addEventListener("resize", resizeConfetti);
+    resizeConfetti();
+
+    function popConfetti(count = 45, x = window.innerWidth / 2, y = window.innerHeight * 0.45) {
+      const colors = ["#ff4d6d", "#ffd166", "#06d6a0", "#118ab2", "#1b1b1f"];
+      for (let i = 0; i < count; i++) {
+        const angle = Math.random() * Math.PI * 2;
+        const speed = 3 + Math.random() * 7;
+        particles.push({
+          x,
+          y,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed - 3,
+          size: 5 + Math.random() * 6,
+          color: colors[Math.floor(Math.random() * colors.length)],
+          rot: Math.random() * 360,
+          vRot: (Math.random() - 0.5) * 12,
+          life: 1,
+          decay: 0.015 + Math.random() * 0.012
+        });
+      }
+      if (!rafId) loopConfetti();
+    }
+
+    function loopConfetti() {
+      cCtx.clearRect(0, 0, window.innerWidth, window.innerHeight);
+      particles = particles.filter((p) => p.life > 0);
+      for (const p of particles) {
+        p.x += p.vx;
+        p.y += p.vy;
+        p.vy += 0.18;
+        p.vx *= 0.99;
+        p.rot += p.vRot;
+        p.life -= p.decay;
+
+        cCtx.save();
+        cCtx.globalAlpha = Math.max(0, p.life);
+        cCtx.translate(p.x, p.y);
+        cCtx.rotate((p.rot * Math.PI) / 180);
+        cCtx.fillStyle = p.color;
+        cCtx.fillRect(-p.size / 2, -p.size / 3, p.size, p.size * 0.65);
+        cCtx.restore();
+      }
+      if (particles.length > 0) {
+        rafId = requestAnimationFrame(loopConfetti);
+      } else {
+        rafId = null;
+      }
+    }
+
+    // --- MÀN 1: NÚT NÉ ---
+    function dodgeNo(e) {
+      if (e) e.preventDefault();
+      if (dodgeCount >= CONFIG.noTexts.length) {
+        startScratchRound();
+        return;
+      }
+
+      dodgeCount++;
+
+      if (dodgeCount >= CONFIG.noTexts.length) {
+        btnNo.classList.remove("dodging");
+        btnNo.style.left = "";
+        btnNo.style.top = "";
+        btnNo.className = "btn btn-main";
+        btnNo.textContent = "Ừ thì Có";
+        teaseEl.textContent = "Hết né nổi rồi nha 😏";
+        faceEl.textContent = "😏";
+        return;
+      }
+
+      btnNo.classList.add("dodging");
+      btnNo.textContent = CONFIG.noTexts[dodgeCount];
+      teaseEl.textContent = CONFIG.teaseLines[(dodgeCount - 1) % CONFIG.teaseLines.length];
+      faceEl.textContent = dodgeCount % 2 === 1 ? "🤨" : "🙄";
+
+      const scale = Math.min(1 + dodgeCount * 0.07, 1.3);
+      btnYes.style.transform = `scale(${scale})`;
+
+      const arenaRect = btnArena.getBoundingClientRect();
+      const bw = Math.min(btnNo.offsetWidth || 120, arenaRect.width - 16);
+      const bh = btnNo.offsetHeight || 44;
+      const maxX = Math.max(8, arenaRect.width - bw - 8);
+      const maxY = Math.max(8, arenaRect.height - bh - 8);
+
+      btnNo.style.left = (4 + Math.random() * (maxX - 4)) + "px";
+      btnNo.style.top = (4 + Math.random() * (maxY - 4)) + "px";
+    }
+
+    btnNo.addEventListener("pointerenter", (e) => {
+      if (e.pointerType === "mouse" && dodgeCount < CONFIG.noTexts.length) {
+        dodgeNo();
+      }
+    });
+    btnNo.addEventListener("click", dodgeNo);
+    btnYes.addEventListener("click", startScratchRound);
+
+    // --- MÀN 2: CÀO 1 TRONG 4 ---
+    function startScratchRound() {
+      showScreen(2);
+      buildCards();
+    }
+
+    function buildCards() {
+      grid4.innerHTML = "";
+      lockedIndex = null;
+      wonPrize = null;
+      cardControllers = [];
+      nextWrap.classList.remove("show");
+      statusLine.className = "status-line";
+      statusLine.textContent = "Cào thử 1 ô coi trúng gì nè 👇";
+
+      const shuffled = shuffle(CONFIG.prizes).slice(0, 4);
+
+      shuffled.forEach((prize, idx) => {
+        const card = document.createElement("div");
+        card.className = "scratch-card";
+
+        const box = document.createElement("div");
+        box.className = "prize-box";
+        box.innerHTML = `
+          <a class="prize-link" href="${prize.url}" target="_blank" rel="noopener noreferrer">
+            <img class="prize-img" src="${prize.img}" alt="${prize.title}" loading="eager" />
+          </a>
+          <div class="prize-title">${prize.title}</div>
+        `;
+
+        const canvas = document.createElement("canvas");
+        canvas.className = "scratch-canvas";
+
+        card.appendChild(box);
+        card.appendChild(canvas);
+        grid4.appendChild(card);
+
+        const ctrl = setupScratchCard(canvas, card, idx, prize);
+        cardControllers.push(ctrl);
+      });
+    }
+
+    function lockOtherCards(chosenIdx) {
+      if (lockedIndex !== null) return;
+      lockedIndex = chosenIdx;
+      statusLine.textContent = `Đã chọn thẻ #0${chosenIdx + 1}, cào tiếp đi!`;
+
+      cardControllers.forEach((ctrl, i) => {
+        if (i !== chosenIdx) {
+          ctrl.lock();
+        }
+      });
+    }
+
+    function revealAllMissed(chosenIdx) {
+      setTimeout(() => {
+        cardControllers.forEach((ctrl, i) => {
+          if (i !== chosenIdx) {
+            ctrl.showMissed();
+          }
+        });
+      }, 650);
+    }
+
+    function setupScratchCard(canvas, cardEl, idx, prize) {
+      const ctx = canvas.getContext("2d", { willReadFrequently: true });
+      let drawing = false;
+      let revealed = false;
+      let locked = false;
+      let moves = 0;
+      let lastPt = null;
+
+      function drawCover() {
+        const rect = cardEl.getBoundingClientRect();
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const w = Math.max(rect.width, 140);
+        const h = Math.max(rect.height, 130);
+
+        canvas.width = w * dpr;
+        canvas.height = h * dpr;
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+        // Lớp phủ màu xám bạc sọc chéo tối giản
+        ctx.globalCompositeOperation = "source-over";
+        ctx.fillStyle = "#d9d4c9";
+        ctx.fillRect(0, 0, w, h);
+
+        ctx.strokeStyle = "rgba(255,255,255,0.35)";
+        ctx.lineWidth = 8;
+        for (let i = -h; i < w + h; i += 22) {
+          ctx.beginPath();
+          ctx.moveTo(i, 0);
+          ctx.lineTo(i - h, h);
+          ctx.stroke();
+        }
+
+        // Nhãn số thẻ
+        ctx.fillStyle = "#1b1b1f";
+        ctx.font = "900 22px -apple-system, BlinkMacSystemFont, sans-serif";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText(`#0${idx + 1}`, w / 2, h / 2 - 10);
+
+        ctx.fillStyle = "#524f5a";
+        ctx.font = "700 12px -apple-system, BlinkMacSystemFont, sans-serif";
+        ctx.fillText("cào ở đây", w / 2, h / 2 + 16);
+      }
+
+      requestAnimationFrame(drawCover);
+
+      function getPos(e) {
+        const rect = canvas.getBoundingClientRect();
+        return {
+          x: e.clientX - rect.left,
+          y: e.clientY - rect.top
+        };
+      }
+
+      function scratch(pt) {
+        ctx.globalCompositeOperation = "destination-out";
+        ctx.lineCap = "round";
+        ctx.lineJoin = "round";
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        if (lastPt) {
+          ctx.moveTo(lastPt.x, lastPt.y);
+          ctx.lineTo(pt.x, pt.y);
+          ctx.stroke();
+        } else {
+          ctx.arc(pt.x, pt.y, 2, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        lastPt = pt;
+      }
+
+      function checkDone() {
+        if (revealed) return;
+        const w = canvas.width;
+        const h = canvas.height;
+        if (!w || !h) return;
+
+        const data = ctx.getImageData(0, 0, w, h).data;
+        let cleared = 0;
+        let sampled = 0;
+        for (let i = 3; i < data.length; i += 64) {
+          sampled++;
+          if (data[i] < 128) cleared++;
+        }
+
+        const ratio = sampled > 0 ? cleared / sampled : 0;
+        const target = 0.72;
+        const pct = Math.min(99, Math.round((ratio / target) * 100));
+
+        if (ratio >= target) {
+          revealed = true;
+          wonPrize = prize;
+          canvas.classList.add("done");
+          cardEl.classList.add("picked");
+
+          const rect = cardEl.getBoundingClientRect();
+          popConfetti(55, rect.left + rect.width / 2, rect.top + rect.height / 2);
+
+          statusLine.className = "status-line win";
+          statusLine.textContent = `Trúng: ${prize.title}! (3 ô kia em bỏ lỡ kìa 👀)`;
+          nextWrap.classList.add("show");
+
+          revealAllMissed(idx);
+        } else if (ratio > 0.05) {
+          statusLine.textContent =
+            pct < 50
+              ? `Cào mạnh tay lên, mới được ${pct}% à`
+              : `Gần xong rồi, cào thêm xíu nữa (${pct}%)`;
+        }
+      }
+
+      canvas.addEventListener("pointerdown", (e) => {
+        if (locked || revealed) return;
+        e.preventDefault();
+        if (canvas.setPointerCapture) {
+          try { canvas.setPointerCapture(e.pointerId); } catch (_) {}
+        }
+        lockOtherCards(idx);
+        drawing = true;
+        lastPt = null;
+        scratch(getPos(e));
+      });
+
+      canvas.addEventListener("pointermove", (e) => {
+        if (!drawing || locked || revealed) return;
+        e.preventDefault();
+        scratch(getPos(e));
+        moves++;
+        if (moves % 5 === 0) checkDone();
+      });
+
+      function stopDraw() {
+        if (!drawing) return;
+        drawing = false;
+        lastPt = null;
+        checkDone();
+      }
+
+      canvas.addEventListener("pointerup", stopDraw);
+      canvas.addEventListener("pointercancel", stopDraw);
+
+      return {
+        lock() {
+          locked = true;
+          cardEl.classList.add("locked");
+        },
+        showMissed() {
+          canvas.classList.add("done");
+          cardEl.classList.remove("locked");
+          cardEl.classList.add("missed");
+        }
+      };
+    }
+
+    // --- MÀN 3: CHỐT KÈO ---
+    document.getElementById("btn-claim").addEventListener("click", () => {
+      if (!wonPrize) return;
+      const now = new Date();
+      document.getElementById("ticket-time").textContent = now.toLocaleString("vi-VN", {
+        day: "2-digit",
+        month: "2-digit",
+        hour: "2-digit",
+        minute: "2-digit"
+      });
+      const winLink = document.getElementById("win-link");
+      const winImg = document.getElementById("win-img");
+      winLink.href = wonPrize.url;
+      winImg.src = wonPrize.img;
+      winImg.alt = wonPrize.title;
+      document.getElementById("win-title").textContent = wonPrize.title;
+      document.getElementById("win-desc").textContent = wonPrize.desc;
+      document.getElementById("ticket-note").textContent = CONFIG.ticketNote;
+
+      showScreen(3);
+      popConfetti(60);
+    });
+
+    document.getElementById("btn-retry").addEventListener("click", () => {
+      startScratchRound();
+    });
+  </script>
+</body>
+</html>
